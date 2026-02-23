@@ -12,6 +12,7 @@ type ConvexUser = {
   image?: string | null;
   clerkId?: string;
   lastSeen?: number;
+  lastMessage?: { body: string, _creationTime: number } | null;
 };
 
 export default function Page() {
@@ -29,7 +30,7 @@ export default function Page() {
   
   // The "Skip" Trick: Only run query if Convex is authenticated
   const othersQuery = useQuery(
-    api.users.getOthers as any,
+    api.users.getConversations as any, 
     isAuthenticated ? undefined : "skip"
   );
 
@@ -63,6 +64,18 @@ export default function Page() {
     if (!myConvexId || !activeUser) return null;
     return [myConvexId, activeUser._id].sort().join("_");
   }, [myConvexId, activeUser]);
+
+  // Presence: Update my lastSeen every 30 seconds while authenticated
+  const updatePresence = useMutation(api.users.updatePresence);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    // Update presence immediately on load
+    updatePresence();
+    // Then every 30 seconds
+    const interval = setInterval(() => updatePresence(), 30000);
+    return () => clearInterval(interval);
+  }, [isAuthenticated, updatePresence]);
 
   // ==========================================
   // 2. EARLY RETURNS (STRICT ORDER PREVENTS ERRORS)
@@ -208,15 +221,24 @@ function Sidebar({
                   onClick={() => onSelect(u)}
                   className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-gray-200"
                 >
-                  <img
-                    src={u.image ?? "/placeholder-avatar.png"}
-                    alt={u.name}
-                    className="h-9 w-9 shrink-0 rounded bg-gray-300 object-cover"
-                  />
+                  <div className="relative shrink-0">
+                    <img src={u.image ?? "/placeholder.png"} className="h-9 w-9 rounded object-cover" />
+                    {/* If lastSeen is within 60s, show green dot */}
+                    {u.lastSeen && Date.now() - u.lastSeen < 60000 && (
+                      <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-green-500"></span>
+                    )}
+                  </div>
                   <div className="flex-1 overflow-hidden leading-tight">
-                    <div className="truncate font-medium text-gray-900">{u.name}</div>
-                    <div className="text-xs text-gray-500">
-                      {u.lastSeen ? timeAgo(u.lastSeen) : "Active"}
+                    <div className="flex justify-between items-baseline">
+                      <div className="truncate font-medium text-gray-900">{u.name}</div>
+                      {/* Dynamic Timestamp from the last message */}
+                      <div className="text-[10px] text-gray-400 shrink-0 ml-2">
+                        {u.lastMessage ? formatTimestamp(u.lastMessage._creationTime) : ""}
+                      </div>
+                    </div>
+                    {/* The Message Preview */}
+                    <div className="mt-0.5 truncate text-xs text-gray-500">
+                      {u.lastMessage ? u.lastMessage.body : "No messages yet"}
                     </div>
                   </div>
                 </button>

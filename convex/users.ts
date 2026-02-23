@@ -34,15 +34,61 @@ export const store = mutation({
   },
 });
 
-// 2. GET OTHERS (For the Sidebar)
-export const getOthers = query({
+// 2. GET CONVERSATIONS (The "Read")
+export const getConversations = query({
   handler: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity();
-    
-    // Return an empty list during the split-second auth handshake
     if (!identity) return [];
 
+    // 1. Get all users and identify who "I" am
     const allUsers = await ctx.db.query("users").collect();
-    return allUsers.filter((u) => u.clerkId !== identity.subject);
+    const myUser = allUsers.find((u) => u.clerkId === identity.subject);
+    if (!myUser) return [];
+
+    // 2. Filter out myself
+    const others = allUsers.filter((u) => u._id !== myUser._id);
+    
+    // 3. Fetch all messages
+    const allMessages = await ctx.db.query("messages").collect();
+
+    // 4. Map over users, find our specific conversation, and get the last message
+    const conversations = others.map((otherUser) => {
+      // Calculate the exact conversation ID string you use on the frontend
+      const conversationId = [myUser._id, otherUser._id].sort().join("_");
+      
+      // Get messages for this specific chat and sort them newest-first
+      const convoMessages = allMessages.filter(m => m.conversationId === conversationId);
+      convoMessages.sort((a, b) => b._creationTime - a._creationTime);
+      
+      const lastMessage = convoMessages[0] || null;
+
+      return {
+        ...otherUser,
+        lastMessage: lastMessage 
+          ? { body: lastMessage.body, _creationTime: lastMessage._creationTime } 
+          : null,
+      };
+    });
+
+    // 5. Sort the sidebar so people you recently talked to float to the top
+    conversations.sort((a, b) => {
+      const timeA = a.lastMessage?._creationTime || 0;
+      const timeB = b.lastMessage?._creationTime || 0;
+      return timeB - timeA;
+    });
+
+    return conversations;
+  },
+});
+
+// 3. UPDATE PRESENCE (The "Update")
+export const updatePresence = mutation({
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return;
+    const user = await ctx.db.query("users")
+      .withIndex("by_clerkId", (q) => q.eq("clerkId", identity.subject))
+      .unique();
+    if (user) await ctx.db.patch(user._id, { lastSeen: Date.now() });
   },
 });
