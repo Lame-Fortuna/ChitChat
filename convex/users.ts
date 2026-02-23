@@ -53,20 +53,24 @@ export const getConversations = query({
 
     // 4. Map over users, find our specific conversation, and get the last message
     const conversations = others.map((otherUser) => {
-      // Calculate the exact conversation ID string you use on the frontend
       const conversationId = [myUser._id, otherUser._id].sort().join("_");
       
-      // Get messages for this specific chat and sort them newest-first
       const convoMessages = allMessages.filter(m => m.conversationId === conversationId);
       convoMessages.sort((a, b) => b._creationTime - a._creationTime);
       
       const lastMessage = convoMessages[0] || null;
+
+      // <-- ADDED THIS: Calculate unread count
+      const unreadCount = convoMessages.filter(
+        (m) => m.senderId !== myUser._id && m.isRead !== true
+      ).length;
 
       return {
         ...otherUser,
         lastMessage: lastMessage 
           ? { body: lastMessage.body, _creationTime: lastMessage._creationTime } 
           : null,
+        unreadCount, // <-- Return it here
       };
     });
 
@@ -76,6 +80,8 @@ export const getConversations = query({
       const timeB = b.lastMessage?._creationTime || 0;
       return timeB - timeA;
     });
+
+    return conversations;
 
     return conversations;
   },
@@ -90,5 +96,18 @@ export const updatePresence = mutation({
       .withIndex("by_clerkId", (q) => q.eq("clerkId", identity.subject))
       .unique();
     if (user) await ctx.db.patch(user._id, { lastSeen: Date.now() });
+  },
+});
+
+// 4. Real-Time Typing Indicators
+export const setTyping = mutation({
+  args: { conversationId: v.union(v.string(), v.null()) },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return;
+    const user = await ctx.db.query("users")
+      .withIndex("by_clerkId", (q) => q.eq("clerkId", identity.subject))
+      .unique();
+    if (user) await ctx.db.patch(user._id, { typingIn: args.conversationId });
   },
 });
