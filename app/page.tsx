@@ -71,7 +71,8 @@ export default function Page() {
   // A. Check if Clerk is still loading
   if (!isLoaded) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-50">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-gray-50">
+        <span className="loading loading-spinner loading-md text-blue-600"></span>
         <div className="font-mono text-sm text-gray-500">Loading session...</div>
       </div>
     );
@@ -97,10 +98,11 @@ export default function Page() {
     );
   }
 
-  // C. Check if Convex is still establishing its connection
+  // C. Check if Convex is still establishing its connection (This is separate from Clerk's loading state)
   if (isLoading || !isAuthenticated) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-50">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-gray-50">
+        <span className="loading loading-spinner loading-md text-blue-600"></span>
         <div className="font-mono text-sm text-gray-500">Connecting to database...</div>
       </div>
     );
@@ -112,7 +114,7 @@ export default function Page() {
   return (
     <div className="min-h-screen bg-gray-100 p-0 md:p-6 text-sm font-sans text-gray-900">
       {/* Centered, framed main layout for structural style */}
-      <div className="mx-auto flex h-[100vh] md:h-[calc(100vh-3rem)] max-w-6xl overflow-hidden md:rounded-lg border-0 md:border border-gray-300 bg-white md:shadow-sm">
+      <div className="mx-auto flex h-[100dvh] md:h-[calc(100vh-3rem)] max-w-6xl overflow-hidden md:rounded-lg border-0 md:border border-gray-300 bg-white md:shadow-sm">
         
         {/* Sidebar Container */}
         <div className={`w-full md:w-80 flex-col border-r border-gray-200 bg-gray-50 ${showSidebar ? "flex" : "hidden md:flex"}`}>
@@ -180,12 +182,26 @@ function Sidebar({
 
       {/* User List */}
       <div className="flex-1 overflow-auto p-2">
-        {others.length === 0 ? (
+        {!others ? (
+          // DAISYUI SKELETON LOADERS FOR USERS
+          <div className="space-y-3 p-1">
+            {[...Array(5)].map((_, i) => (
+              <div key={i} className="flex w-full items-center gap-3 rounded-md px-2 py-1">
+                <div className="skeleton h-9 w-9 shrink-0 rounded bg-gray-200"></div>
+                <div className="flex flex-1 flex-col gap-2">
+                  <div className="skeleton h-3 w-24 bg-gray-200"></div>
+                  <div className="skeleton h-2 w-16 bg-gray-200"></div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : others.length === 0 ? (
           <div className="mt-8 text-center text-gray-400">{emptyLabelNoUsers}</div>
         ) : filtered.length === 0 ? (
           <div className="mt-8 text-center text-gray-400">{emptyLabelNoResults}</div>
         ) : (
           <ul className="space-y-1">
+            {/* ... keep your existing filtered.map() code here ... */}
             {filtered.map((u) => (
               <li key={u._id}>
                 <button
@@ -313,34 +329,44 @@ function ChatArea({
       </div>
 
       {/* Message List */}
-{/* Message List */}
-<div className="flex-1 overflow-auto bg-gray-50 p-4" ref={containerRef}>
-  {/* 1. Handle Loading/Null state (Catches undefined AND null) */}
-  {!messages ? (
-    <div className="mt-10 text-center font-mono text-xs text-gray-400">Fetching logs...</div>
-  ) : messages.length === 0 ? (
-    /* 2. Handle Empty state */
-    <div className="mt-10 text-center text-gray-400">No messages in this conversation.</div>
-  ) : (
-    /* 3. Render Messages safely */
-    <div className="space-y-4">
-      {messages.map((m: any) => {
-        const mine = m.senderId === myConvexId;
-        return (
-          <div key={m._id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-            <div className={`max-w-[75%] rounded-lg px-4 py-2 shadow-sm ${mine ? "bg-blue-600 text-white" : "border border-gray-200 bg-white text-gray-900"}`}>
-              <div className="whitespace-pre-wrap">{m.body}</div>
-              <div className={`mt-1 text-right text-[10px] ${mine ? "text-blue-200" : "text-gray-400"}`}>
-                {formatTimestamp(m._creationTime)}
-              </div>
+      <div className="flex-1 overflow-auto bg-gray-50 p-4" ref={containerRef}>
+        {/* 1. Handle Loading/Null state with DaisyUI Skeletons */}
+        {!messages ? (
+          <div className="space-y-4">
+            <div className="flex justify-start">
+              <div className="skeleton h-12 w-48 rounded-lg bg-gray-200"></div>
+            </div>
+            <div className="flex justify-end">
+              <div className="skeleton h-16 w-64 rounded-lg bg-blue-100"></div>
+            </div>
+            <div className="flex justify-start">
+              <div className="skeleton h-10 w-32 rounded-lg bg-gray-200"></div>
             </div>
           </div>
-        );
-      })}
-      <div ref={endRef} className="h-1" />
-    </div>
-  )}
-</div>
+        ) : messages.length === 0 ? (
+          /* 2. Handle Empty state */
+          <div className="mt-10 text-center text-gray-400">No messages in this conversation.</div>
+        ) : (
+          /* 3. Render Messages safely */
+          <div className="space-y-4">
+            {messages.map((m: any) => {
+              const mine = m.senderId === myConvexId;
+              return (
+                <div key={m._id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+                  <div className={`max-w-[75%] rounded-lg px-4 py-2 shadow-sm ${mine ? "bg-blue-600 text-white" : "border border-gray-200 bg-white text-gray-900"}`}>
+                    <div className="whitespace-pre-wrap">{m.body}</div>
+                    <div className={`mt-1 text-right text-[10px] ${mine ? "text-blue-200" : "text-gray-400"}`}>
+                      {formatTimestamp(m._creationTime)}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+            {/* Invisible div to anchor the auto-scroll */}
+            <div ref={endRef} className="h-1" />
+          </div>
+        )}
+      </div>
 
       {/* Input Area */}
       <div className="relative border-t border-gray-200 bg-white p-3">
