@@ -82,8 +82,6 @@ export const getConversations = query({
     });
 
     return conversations;
-
-    return conversations;
   },
 });
 
