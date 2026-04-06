@@ -1,4 +1,4 @@
-# Chatterbox
+# ChitChat
 
 > A minimal, real-time 1-on-1 messaging web application. Designed with a focus on speed, functional aesthetics, and real-time data synchronization.
 
