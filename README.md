@@ -1,6 +1,6 @@
 # Chatterbox
 
-> A minimal, real-time 1-on-1 messaging web application built for the Tars Full Stack Engineer Internship Challenge. Designed with a focus on speed, functional aesthetics, and real-time data synchronization.
+> A minimal, real-time 1-on-1 messaging web application. Designed with a focus on speed, functional aesthetics, and real-time data synchronization.
 
 ---
 
@@ -27,14 +27,3 @@
 * **Smart Auto-Scroll:** Chat intelligently scrolls to the bottom on new messages, or displays a floating action button if the user is reading history.
 * **Responsive Layout:** A fluid dual-pane interface on desktop that collapses into a focused, navigable stack on mobile devices.
 * **Graceful Handling:** Strict loading states (DaisyUI skeletons/spinners) and structural empty states to prevent layout shifts and application crashes during data hydration.
-
-*Note: Group messaging and emoji reactions were excluded to focus strictly on the performance and polish of the core 1-on-1 messaging experience.*
-
----
-
-## Local Development Setup
-
-### 1. Install Dependencies
-Ensure you have Node.js installed, then run:
-```bash
-npm install
